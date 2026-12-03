@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Assets Finder</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <h1>3D Assets Finder</h1>
+  <form id="form">
+    <input id="q" required maxlength="500" placeholder="描述你想要的 3D 素材，例如：破旧的赛博朋克自动贩卖机" aria-label="素材描述">
+    <button id="go">搜索</button>
+  </form>
+  <p id="kw"></p>
+  <div id="status" aria-live="polite"></div>
+</header>
+<main>
+  <aside>
+    <h2>平台</h2>
+    <div class="seg">
+      <label><input type="radio" name="p" value="" checked><span>不限</span></label>
+      <label><input type="radio" name="p" value="ue"><span>UE</span></label>
+      <label><input type="radio" name="p" value="max"><span>3ds Max</span></label>
+      <label><input type="radio" name="p" value="blender"><span>Blender</span></label>
+    </div>
+    <select id="fit" aria-label="适配程度">
+      <option value="any">含格式未知</option>
+      <option value="usable">原生或可导入</option>
+      <option value="native">仅原生</option>
+    </select>
+    <h2>售卖平台</h2>
+    <div class="acts"><button type="button" id="sall">全选</button><button type="button" id="snone">全不选</button></div>
+    <div id="sites" role="group" aria-label="售卖平台"><p class="mut">搜索后显示</p></div>
+    <h2>质量</h2>
+    <label>最低 <output id="mqv">不限</output><input type="range" id="mq" min="0" max="90" step="10" value="0"></label>
+    <h2>价格</h2>
+    <label><input type="checkbox" id="free"> 只看免费</label>
+    <label>最高 ¥ <input type="number" id="mp" min="0" placeholder="不限"></label>
+    <label><input type="checkbox" id="ku" checked> 保留价格未知的</label>
+    <h2>排序侧重</h2>
+    <label>匹配度<input type="range" id="wr" min="0" max="10" value="6"></label>
+    <label>平台适配<input type="range" id="wp" min="0" max="10" value="3"></label>
+    <label>质量<input type="range" id="wq" min="0" max="10" value="3"></label>
+    <label>便宜<input type="range" id="wc" min="0" max="10" value="3"></label>
+    <label><input type="checkbox" id="hi" checked> 隐藏明显不相关</label>
+  </aside>
+  <section>
+    <details>
+      <summary>加入淘宝等网站的结果</summary>
+      <ol>
+        <li>打开网站，用你自己的账号登录：<span id="links">先搜索一次</span></li>
+        <li>在结果页按 Ctrl+A，再按 Ctrl+C</li>
+        <li>点下面的框，按 Ctrl+V。粘贴的内容会发给 Claude 识别。</li>
+      </ol>
+      <textarea id="paste" rows="2" placeholder="在这里粘贴" aria-label="粘贴网页内容"></textarea>
+      <p id="pmsg" role="status"></p>
+    </details>
+    <p id="count"></p>
+    <div id="grid"></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
