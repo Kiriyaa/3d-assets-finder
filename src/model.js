@@ -1,4 +1,4 @@
-// 统一的素材格式，以及不依赖 AI 的评分。
+// Shared asset shape, plus the scoring that does not depend on AI.
 export const USD_CNY = Number(process.env.USD_CNY) || 7.1;
 
 const ENGINE = {
@@ -17,7 +17,7 @@ export function normFormat(f) {
   return s.match(/^(fbx|obj|3ds|usdz?|abc|dae|stl|c4d|ma|mb)\b/)?.[1] ?? s;
 }
 
-// native=直接打开, import=需导入, none=已知格式都不支持, unknown=不知道有什么格式
+// native = opens directly, import = needs importing, none = no known format works, unknown = formats not known
 export function platformFit(formats) {
   const out = {};
   for (const [k, v] of Object.entries(ENGINE))
@@ -28,28 +28,29 @@ export function platformFit(formats) {
 }
 
 // signals: rating(0-5), ratingCount, likes, downloads, faces, texture(px), verified
-// 只用来源给出的数据；没有任何数据时返回 null，不猜。
+// Uses only data the source provides. Returns a null score when there is none, rather than guessing.
+// `why` holds {k, v, n} facts; the page turns them into text.
 export function quality(s = {}) {
   const parts = [], why = [];
   if (s.rating > 0 && s.ratingCount > 0) {
-    // 评价少时向 3.5 分靠拢，避免一条五星就满分
+    // Pull towards 3.5 when there are few ratings, so one 5-star vote is not a perfect score
     const r = (s.rating * s.ratingCount + 3.5 * 3) / (s.ratingCount + 3);
     parts.push([r * 20, 3]);
-    why.push(`评分 ${(+s.rating).toFixed(1)}（${s.ratingCount} 条）`);
+    why.push({ k: 'rating', v: (+s.rating).toFixed(1), n: s.ratingCount });
   }
   const pop = (n, full, label) => {
     if (!(n > 0)) return;
     parts.push([Math.min(100, 30 + 70 * Math.log10(n + 1) / full), 1.5]);
-    why.push(`${label} ${n}`);
+    why.push({ k: label, v: n });
   };
-  pop(s.likes, 3.3, '点赞');
-  pop(s.downloads, 5, '下载');
+  pop(s.likes, 3.3, 'likes');
+  pop(s.downloads, 5, 'downloads');
   if (s.texture > 0) {
     parts.push([s.texture >= 4096 ? 95 : s.texture >= 2048 ? 80 : s.texture >= 1024 ? 60 : 35, 1]);
-    why.push(`贴图 ${s.texture}px`);
+    why.push({ k: 'texture', v: s.texture });
   }
-  if (s.verified) { parts.push([85, 1]); why.push('平台审核/精选'); }
-  if (s.faces > 0) why.push(`面数 ${s.faces}`); // 只展示：多少算好取决于用途
+  if (s.verified) { parts.push([85, 1]); why.push({ k: 'verified' }); }
+  if (s.faces > 0) why.push({ k: 'faces', v: s.faces }); // shown only: what counts as good depends on the use
   const w = parts.reduce((a, p) => a + p[1], 0);
   return { score: w ? Math.round(parts.reduce((a, p) => a + p[0] * p[1], 0) / w) : null, why };
 }
@@ -66,23 +67,23 @@ export function toCny(amount, currency) {
   if (+amount === 0) return 0;
   if (currency === 'CNY') return +amount;
   if (currency === 'USD') return Math.round(amount * USD_CNY * 100) / 100;
-  return null; // 其他货币不换算
+  return null; // other currencies are not converted
 }
 
-// 标题里明确写出的格式
+// Formats stated in the title
 export function titleFormats(t) {
   const out = [...String(t).matchAll(/(?<![a-z])(fbx|obj|blend|glb|gltf|c4d|ue ?[45]|unreal|3d ?s ?max|max)(?![a-z])/gi)].map(m => normFormat(m[1]));
   if (/su模型|sketchup/i.test(t)) out.push('skp');
   return out;
 }
 
-// 按网址统一网站名，避免 AI 给同一网站起不同名字
+// Name sites by URL, so the AI cannot give one site several names. Chinese names are in public/i18n.js.
 const SITES = {
-  'taobao.com': '淘宝', 'tmall.com': '天猫', 'goofish.com': '闲鱼', 'fab.com': 'Fab', 'cgtrader.com': 'CGTrader', 'turbosquid.com': 'TurboSquid',
+  'taobao.com': 'Taobao', 'tmall.com': 'Tmall', 'goofish.com': 'Goofish', 'fab.com': 'Fab', 'cgtrader.com': 'CGTrader', 'turbosquid.com': 'TurboSquid',
   'artstation.com': 'ArtStation', 'superhivemarket.com': 'Superhive', 'free3d.com': 'Free3D', '3dexport.com': '3DExport', 'renderhub.com': 'RenderHub',
-  'gumroad.com': 'Gumroad', 'cgmodel.com': 'CG模型网', 'znzmo.com': '知末', 'om.cn': '欧模网', '3d66.com': '3D溜溜网', 'cgjoy.com': 'CGJOY',
-  'cgsoso.com': 'CG搜搜', '51render.com': '51render', 'sketchfab.com': 'Sketchfab', 'blenderkit.com': 'BlenderKit', 'polyhaven.com': 'Poly Haven',
-  '3dsky.org': '3dsky', 'aigei.com': '爱给网',
+  'gumroad.com': 'Gumroad', 'cgmodel.com': 'CGModel', 'znzmo.com': 'Znzmo', 'om.cn': 'Om', '3d66.com': '3D66', 'cgjoy.com': 'CGJOY',
+  'cgsoso.com': 'CGSoso', '51render.com': '51render', 'sketchfab.com': 'Sketchfab', 'blenderkit.com': 'BlenderKit', 'polyhaven.com': 'Poly Haven',
+  '3dsky.org': '3dsky', 'aigei.com': 'Aigei',
 };
 export function siteName(url, fallback) {
   const h = new URL(url).hostname;
@@ -105,6 +106,6 @@ export function makeAsset(a) {
       kind, amount: kind === 'paid' ? p.amount : null, currency: p.currency ?? null,
       cny: kind === 'free' ? 0 : kind === 'paid' ? toCny(p.amount, p.currency) : null,
     },
-    relevance: null, reason: null,
+    relevance: null, reasonZh: null, reasonEn: null,
   };
 }

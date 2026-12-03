@@ -1,19 +1,30 @@
 # 3D Assets Finder
 
-用一句话搜索 3D 素材，按平台（UE / 3ds Max / Blender）、质量、价格比较。
+Describe a 3D asset in one sentence, then compare results by software (UE / 3ds Max / Blender), quality and price. The interface is available in English and Chinese.
 
-## 启动
-1. `npm install`
-2. 复制 `.env.example` 为 `.env`，填 Claude 凭证（系统里已设 `ANTHROPIC_API_KEY` 或执行过 `ant auth login` 可跳过）
-3. `npm start`，打开 http://localhost:5173
+## Getting started
 
-## 结果从哪来
-- 直接读取：Sketchfab、BlenderKit、Poly Haven、3dsky、爱给网
-- Claude 联网搜索：Fab、CGTrader、TurboSquid 等英文站；欧模、知末、CG模型网等中文站
-- 淘宝禁止程序抓取：填官方淘宝联盟密钥（未实测），或在页面里粘贴淘宝结果
+Requires Node.js 22.9 or later.
 
-## 打分
-- 平台：原生 100，可导入 70，未知 35，不支持 0
-- 质量：只用来源给的评分、点赞、下载、贴图、审核信息；没有就不打分
-- 价格：越便宜越高；美元按 `.env` 里的固定汇率换算
-- 匹配度：Claude 根据标题和标签判断，没有看图
+1. Run `npm install`.
+2. Set up Claude access: run `ant auth login`, or copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Skip this if the key is already set on your system.
+3. Run `npm start` and open http://localhost:5173.
+
+Searches use your Claude account. Pick the model under the search box: Claude Haiku 5.5 (default, roughly $0.07 a search in testing) or Claude Opus 5.5 (more accurate, roughly $0.50).
+
+## Where results come from
+
+- **Read directly:** Sketchfab, BlenderKit, Poly Haven, 3dsky, Aigei
+- **Claude web search:** a fixed list of English sites (such as Fab and CGTrader) and Chinese sites (such as Om, Znzmo and CGModel)
+- **Taobao:** does not allow automated access. Paste a results page into the app, or set the official affiliate API keys (that integration is untested).
+
+## Scoring
+
+- **Software:** native 100, importable 70, unknown 35, unsupported 0
+- **Quality:** based only on ratings, likes, downloads, texture size and review status given by the source. No data means no score.
+- **Price:** cheaper is better. USD is converted at the fixed rate set in `.env`.
+- **Match:** rated by Claude from titles and tags. It does not look at images.
+
+## Tests
+
+Run `npm test`.

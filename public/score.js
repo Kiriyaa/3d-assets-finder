@@ -8,7 +8,7 @@ export function priceScore(a) {
   return Math.max(0, Math.round(100 - 28 * Math.log10(1 + a.price.cny))); // ¥10≈71 ¥100≈44 ¥1000≈16
 }
 
-// 四项加权。质量未知按 40 分算，匹配度还没算出来按 50。
+// Weighted total. Unknown quality counts as 40; match not rated yet counts as 50.
 export function total(a, plat, w) {
   const s = [[a.relevance ?? 50, w.relevance], [fitScore(a, plat), w.platform], [a.quality.score ?? 40, w.quality], [priceScore(a), w.price]];
   const sum = s.reduce((x, [, k]) => x + k, 0);

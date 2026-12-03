@@ -1,18 +1,19 @@
-// 可直接访问的来源。每个函数返回 Asset[]，出错就抛出，由 search.js 汇报。
+// Sources we can read directly. Each returns Asset[] or throws; search.js reports errors.
 import crypto from 'node:crypto';
 import { makeAsset } from './model.js';
+import { AppError } from './errors.js';
 
 const UA = 'AssetSearch/0.1 (personal search tool)';
 async function get(url, type = 'json') {
   const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new AppError('http', String(r.status));
   return r[type]();
 }
 const enc = encodeURIComponent;
 const clean = list => list.map(makeAsset).filter(Boolean);
 const decode = s => s.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-// 结果太少时，再用只含主体的短词搜一次
+// If there are too few results, search again with just the subject
 export const broaden = fn => async q => {
   const a = await fn(q);
   if (a.length >= 8 || q.core === q.en) return a;
@@ -37,7 +38,7 @@ export async function blenderkit(q) {
       source: 'BlenderKit', title: m.displayName || m.name, url: `https://www.blenderkit.com/asset-gallery-detail/${m.assetBaseId}/`,
       image: m.thumbnailMiddleUrl, tags: m.tags, formats: ['blend'], license: m.license,
       price: m.isFree ? { kind: 'free' } : m.isForSale && m.basePrice != null ? { kind: 'paid', amount: +m.basePrice, currency: 'USD' } : { kind: 'subscription' },
-      // BlenderKit 质量分满分 10
+      // BlenderKit quality is out of 10
       signals: { rating: (m.ratingsAverage?.quality ?? 0) / 2, ratingCount: m.ratingsCount?.quality, faces: p.faceCount, texture: p.textureResolutionMax, verified: m.verificationStatus === 'validated' },
     };
   }));
@@ -76,12 +77,12 @@ export function parseAigei(html) {
     const a = b.match(/<div class="item-view-url"[^>]*>\s*<a href="([^"]+)"[^>]*?title="([^"]*)"/);
     if (!a) return {};
     const img = b.match(/src="(\/\/s\d[^"]+)"/)?.[1];
-    return { source: '爱给网', title: decode(a[2]), url: new URL(a[1], 'https://www.aigei.com').href, image: img && decode(img) };
+    return { source: 'Aigei', title: decode(a[2]), url: new URL(a[1], 'https://www.aigei.com').href, image: img && decode(img) };
   }));
 }
 let aigeiNext = 0;
 export async function aigei(q) {
-  // robots.txt 要求每次请求间隔 10 秒
+  // robots.txt asks for 10 seconds between requests
   const wait = aigeiNext - Date.now();
   aigeiNext = Math.max(Date.now(), aigeiNext) + 10000;
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
@@ -93,7 +94,7 @@ export function taobaoSign(params, secret) {
   return crypto.createHash('md5').update(secret + s + secret, 'utf8').digest('hex').toUpperCase();
 }
 export const taobaoEnabled = () => !!(process.env.TAOBAO_APP_KEY && process.env.TAOBAO_APP_SECRET && process.env.TAOBAO_ADZONE_ID);
-// 未用真实密钥测试过
+// Not tested with real keys
 export async function taobao(q) {
   const p = {
     method: 'taobao.tbk.dg.material.optional.upgrade', app_key: process.env.TAOBAO_APP_KEY, sign_method: 'md5', format: 'json', v: '2.0',
@@ -102,12 +103,12 @@ export async function taobao(q) {
   };
   p.sign = taobaoSign(p, process.env.TAOBAO_APP_SECRET);
   const d = await get(`https://eco.taobao.com/router/rest?${new URLSearchParams(p)}`);
-  if (d.error_response) throw new Error(d.error_response.sub_msg || d.error_response.msg);
+  if (d.error_response) throw new AppError('other', d.error_response.sub_msg || d.error_response.msg);
   const list = Object.values(d)[0]?.result_list?.map_data ?? [];
   return clean(list.map(m => {
     const b = m.item_basic_info ?? {}, pr = m.price_promotion_info ?? {}, amount = pr.final_promotion_price ?? pr.zk_final_price;
     return {
-      source: '淘宝', title: b.title, url: m.publish_info?.click_url, image: b.pict_url,
+      source: 'Taobao', title: b.title, url: m.publish_info?.click_url, image: b.pict_url,
       price: amount != null ? { kind: 'paid', amount: +amount, currency: 'CNY' } : undefined,
     };
   }));
